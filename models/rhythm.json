@@ -1,0 +1,23 @@
+{
+  "gate": {
+    "threshold": 0.16,
+    "evidence_threshold": 0.18,
+    "gap": 0.78,
+    "duration": 1.15,
+    "view": "hybrid"
+  },
+  "validation": {
+    "clips": 216,
+    "matched": 76,
+    "misses": 116,
+    "extra_intervals": 2,
+    "f1": 0.563,
+    "precision": 0.974,
+    "recall": 0.396,
+    "control_false_alarms_per_min": 0.0,
+    "offset_mae_ms": 14.3,
+    "offset_bias_ms": 9.7,
+    "wrong_direction": 0
+  },
+  "source": "original-validation"
+}

@@ -1,0 +1,20 @@
+{
+  "author": "Aryan Anand",
+  "track": "Reference study",
+  "format": "original-midi",
+  "seed": 501,
+  "sample_rate_hz": 16000,
+  "notes_edited": 18,
+  "plateau_in_clip_s": [
+    3.4,
+    9.3
+  ],
+  "requested_offset_ms": 75,
+  "applied_offset_ms": 75.0,
+  "transition_in_clip_s": [],
+  "fixed_instruments": [
+    "drums",
+    "guitar",
+    "keys"
+  ]
+}

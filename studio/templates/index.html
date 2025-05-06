@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#191824">
+  <title>Bass Timing Studio</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='studio.css') }}">
+  <script type="module" src="{{ url_for('static', filename='studio.js') }}"></script>
+</head>
+<body>
+<!-- THESIS: Hear the model's timing judgment at the exact point it made it.
+OWN-WORLD: A violet-black transport and printed lavender ruler, with warm and cool colors for late and early.
+STORY: Start with the loaded clip, select a passage, hear the difference, and inspect its evidence.
+FIRST VIEWPORT: A wide listening timeline, a narrow findings column, and an aligned signed-offset plot.
+FORM: Editing bench with a marked listening strip, e62e7b81.
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md -->
+<header class="topbar">
+  <div class="top-inner">
+    <a class="brand" href="/" aria-label="Bass Timing Studio home"><i aria-hidden="true"></i>Bass Timing Studio</a>
+    <nav aria-label="Studio views">
+      <button id="analyzer-tab" class="nav-button" type="button" aria-current="page">Analyzer</button>
+      <button id="benchmark-tab" class="nav-button" type="button">Benchmark</button>
+    </nav>
+    <span class="local">Aryan Anand</span>
+  </div>
+</header>
+
+<main>
+  <section id="analyzer" aria-labelledby="clip-title">
+    <div class="page-heading">
+      <div>
+        <h1 id="clip-title">Timing analyzer</h1>
+        <p id="clip-info">Compare bass or guitar timing against the drums.</p>
+      </div>
+      <div class="heading-actions">
+        <button id="examples" class="button" type="button">Browse examples</button>
+        <label class="button primary" id="upload-label" for="upload" tabindex="0" role="button">Open audio</label>
+        <input id="upload" type="file" accept=".wav,.flac,audio/wav,audio/flac" tabindex="-1" class="visually-hidden">
+      </div>
+    </div>
+    <p id="notice" class="notice" role="status" aria-live="polite"></p>
+    <div class="workspace">
+      <div class="tracks">
+        <section class="panel wave-panel" id="dropzone" aria-labelledby="wave-title">
+          <div class="panel-top">
+            <div>
+              <h2 id="wave-title">Listening timeline</h2>
+              <p id="active-view">Mixed audio</p>
+            </div>
+            <div class="toolbar">
+              <label for="target" class="visually-hidden">Instrument</label>
+              <select id="target"><option value="bass">Bass</option><option value="guitar">Guitar</option></select>
+              <label for="method" class="visually-hidden">Analysis method</label>
+              <select id="method"><option value="rhythm">Rhythm detector</option><option value="fusion">Hybrid detector</option><option value="cnn">Timing CNN</option><option value="onset">Onset baseline</option></select>
+            </div>
+          </div>
+          <div id="wave-wrap">
+            <canvas id="wave" tabindex="0" role="slider" aria-label="Playback position" aria-valuemin="0"
+                    aria-valuenow="0" aria-valuemax="0"></canvas>
+            <div id="wave-empty">Open an audio clip or load a benchmark example.</div>
+          </div>
+          <div class="transport">
+            <div class="transport-main">
+              <button id="play" class="button primary play" type="button" disabled>Play</button>
+              <output id="time">0:00.00 / 0:00.00</output>
+              <button id="loop" class="button small" type="button" aria-pressed="false" disabled>Loop</button>
+              <button id="beat-grid" class="button small" type="button" aria-pressed="false" hidden>Beat grid</button>
+            </div>
+            <div id="compare" hidden>
+              <button id="original" type="button" aria-pressed="false">A <span>Control</span></button>
+              <button id="edited" type="button" aria-pressed="true">B <span>Edited</span></button>
+            </div>
+          </div>
+          <audio id="audio" preload="metadata"></audio>
+        </section>
+        <section class="panel trace-panel" aria-labelledby="trace-title">
+          <div class="panel-top">
+            <div><h2 id="trace-title">Estimated offset</h2><p>Milliseconds relative to the clip’s rhythmic context</p></div>
+            <div class="legend"><span class="early-key">Early</span><span class="late-key">Late</span></div>
+          </div>
+          <canvas id="trace" role="img" aria-label="Early and late timing estimates over the length of the clip"></canvas>
+          <div class="evidence-legend"><span></span>Trace brightness shows timing evidence</div>
+        </section>
+      </div>
+      <aside class="panel findings" aria-labelledby="findings-title">
+        <div class="panel-top">
+          <h2 id="findings-title">Detected passages</h2>
+          <span id="event-count" class="count">0</span>
+        </div>
+        <div id="events" class="event-list"><p class="empty">Analyze a clip to see detected passages.</p></div>
+        <div class="findings-foot">
+          <p id="evidence"></p>
+          <div class="export-actions">
+            <label for="marker-format" class="visually-hidden">Marker format</label>
+            <select id="marker-format">
+              <option value="labels">Audacity labels</option>
+              <option value="csv">CSV</option>
+              <option value="ffmetadata">FFmpeg chapters</option>
+            </select>
+            <button id="markers" type="button" class="button" disabled>Export</button>
+          </div>
+        </div>
+        <div id="truth-box" class="truth" hidden>
+          <button id="reveal" type="button" class="button">Reveal ground truth</button>
+          <div id="truth-info" hidden></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section id="benchmark" aria-labelledby="benchmark-title" hidden>
+    <div class="page-heading">
+      <div><h1 id="benchmark-title">Benchmark</h1><p id="benchmark-info">Original timing studies and A/B listening cases.</p></div>
+      <div class="heading-actions"><label>Evaluation set <select id="cohort"><option value="midi">Original MIDI renders</option><option value="controlled">Original stem edits</option><option value="recorded">Your recordings</option></select></label></div>
+    </div>
+    <p id="benchmark-empty" class="notice"></p>
+    <section id="scorecard" class="panel table-panel" aria-labelledby="results-title" hidden>
+      <div class="panel-top"><h2 id="results-title">Method comparison</h2><p id="test-count"></p></div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th scope="col">Method</th><th scope="col">Clips</th><th scope="col">Interval F1</th><th scope="col">Precision</th><th scope="col">Recall</th><th scope="col">Mean absolute offset difference</th></tr></thead>
+          <tbody id="method-rows"></tbody>
+        </table>
+      </div>
+    </section>
+    <section id="breakdown" class="panel table-panel" aria-labelledby="breakdown-title" hidden>
+      <div class="panel-top">
+        <h2 id="breakdown-title">Model results by group</h2>
+        <label class="visually-hidden" for="axis">Breakdown by</label>
+        <select id="axis">
+          <option value="offset">Offset size</option><option value="tempo">Tempo</option>
+          <option value="instrument">Instrument sound</option><option value="level">Instrument-to-drum level</option>
+          <option value="edit">Edit type</option><option value="target">Target instrument</option>
+        </select>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th scope="col">Group</th><th scope="col">Clips</th><th scope="col">Interval F1</th><th scope="col">Matched intervals</th><th scope="col">Mean absolute offset difference</th></tr></thead>
+          <tbody id="group-rows"></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="panel table-panel" id="case-library" aria-labelledby="library-title">
+      <div class="panel-top">
+        <div><h2 id="library-title">Listening cases</h2><p>Open a clip to hear the prediction and reveal the edit.</p></div>
+        <label class="visually-hidden" for="outcome">Filter listening cases</label>
+        <select id="outcome"><option value="all">All cases</option><option value="matched">Matched interval</option>
+          <option value="missed">Edit without markers</option><option value="false-alarm">Control with markers</option>
+          <option value="wrong-direction">Direction comparison</option><option value="clean">Control without markers</option>
+          <option value="reference">Reference pair</option>
+        </select>
+      </div>
+      <div id="library-rows" class="library-rows"></div>
+    </section>
+  </section>
+</main>
+<noscript>Enable JavaScript to use the waveform, playback controls, and model tools.</noscript>
+</body>
+</html>

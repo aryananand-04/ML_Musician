@@ -1,0 +1,21 @@
+{
+  "gate": {
+    "threshold": 0.64,
+    "evidence_threshold": 0.25,
+    "acoustic_weight": 0.15
+  },
+  "validation": {
+    "clips": 216,
+    "matched": 167,
+    "misses": 25,
+    "extra_intervals": 94,
+    "f1": 0.737,
+    "precision": 0.64,
+    "recall": 0.87,
+    "control_false_alarms_per_min": 1.25,
+    "offset_mae_ms": 30.0,
+    "offset_bias_ms": 2.6,
+    "wrong_direction": 6
+  },
+  "source": "original-validation"
+}
