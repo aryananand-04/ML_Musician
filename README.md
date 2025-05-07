@@ -20,7 +20,7 @@ Run the studio from this folder, then open [localhost:8765](http://127.0.0.1:876
 ./start.sh
 ~~~
 
-The first clip is an original 13-second study. **A** is the control. **B** moves 18 bass notes **75.0 ms late** between **3.40 and 9.30 s**. Drums, guitar, and keys render identically in both versions. The default detector finds **4.00–8.91 s** and estimates **+83.4 ms**. Click the highlighted passage to loop it. Then switch to A and hear the same moment before revealing the edit.
+The first clip is an original 13-second study. **A** is the control. **B** moves 18 bass notes **75.0 ms late** between **3.40 and 9.30 s**. Drums, guitar, and keys render identically in both versions. The rhythm detector finds **4.00–8.91 s** and estimates **+83.4 ms**. Click the highlighted passage to loop it. Then switch to A and hear the same moment before revealing the edit.
 
 The two WAVs, both MIDI files, and the exact injection report live in [examples/reference](examples/reference/). You can hear the edit, inspect the notes, and reproduce the pair from the same score.
 
@@ -33,8 +33,9 @@ The two WAVs, both MIDI files, and the exact injection report live in [examples/
 
 | Mode | When to use it |
 | --- | --- |
-| **Rhythm detector** | Start here for a short list of passages with sustained acoustic evidence. |
-| **Hybrid detector** | Combine a model trained on original music with an acoustic estimate of the offset. |
+| **Separation detector** | Default for bass. Separate bass and drums with a pretrained model, then compare their onsets. Bass only. |
+| **Rhythm detector** | A short list of passages with sustained acoustic evidence. No extra install. |
+| **Hybrid detector** | Default for guitar. Combine a model trained on original music with an acoustic estimate of the offset. |
 | **Timing CNN** | Run the learned timing and evidence model directly. |
 | **Onset baseline** | Compare against simple band-limited onset correlation. |
 
@@ -105,7 +106,7 @@ python -m studio.data recording Session-01 --bass bass.wav --drums drums.wav \
 python -m studio.research --recordings data/benchmark
 ~~~
 
-For the optional bass-only separation comparison, install `requirements-separation.txt` and add `--separation` to the research command.
+The separation detector needs `requirements-separation.txt`. Without it, bass falls back to the rhythm detector. Add `--separation` to the research command to benchmark it. Run `python -m experiments.guitar_separation` to repeat the guitar test that kept separation bass-only. [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md) records both experiments.
 
 ## Inside the detector
 
