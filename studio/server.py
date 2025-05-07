@@ -19,6 +19,7 @@ from studio.markers import FORMATS, serialize_markers
 from studio.model import CHECKPOINT, baseline, load_model, predict
 from studio.presentation import analyze_payload, waveform
 from studio.rhythm import rhythm
+from studio import separation
 from studio.signal import MAX_CLIP_S, MIN_CLIP_S, TARGETS, mono
 
 
@@ -38,6 +39,10 @@ def create_app(model_path=ROOT / CHECKPOINT, benchmark_path=ROOT / OUTPUT):
     @lru_cache(maxsize=1)
     def model_version(_mtime):
         return load_model(model_path)
+
+    @lru_cache(maxsize=1)
+    def separator():
+        return separation.load_separator(cache=False)
 
     def report():
         path = benchmark_path / "report.json"
@@ -64,6 +69,15 @@ def create_app(model_path=ROOT / CHECKPOINT, benchmark_path=ROOT / OUTPUT):
                 acoustic_gate = gate_for(ROOT / GATE_PATH)
                 gate = load_gate(ROOT / FUSION_PATH)
                 curves = fuse(curves, rhythm(audio, target, acoustic_gate["view"]), gate["acoustic_weight"])
+        elif method == "separation":
+            # Guitar has no separated stem: the "other" estimate also carries keys,
+            # and it reversed early/late in about half of the matched guitar edits.
+            if target != "bass":
+                raise ValueError("Separation is available for bass only. Use Hybrid detector for guitar.")
+            if not separation.available():
+                raise ValueError("Install requirements-separation.txt to use the separation detector.")
+            gate = json.loads((ROOT / separation.GATE_PATH).read_text())
+            curves = baseline(audio, target, *separator()(audio))
         elif method == "rhythm":
             gate = gate_for(ROOT / GATE_PATH)
             curves = rhythm(audio, target, gate["view"])
@@ -83,7 +97,7 @@ def create_app(model_path=ROOT / CHECKPOINT, benchmark_path=ROOT / OUTPUT):
     @app.get("/api/status")
     def status():
         data = report()
-        return jsonify(model=model_path.is_file(), cases=case_list(),
+        return jsonify(model=model_path.is_file(), separation=separation.available(), cases=case_list(),
                        benchmark={key: data.get(key) for key in (
                            "dataset", "controlled", "midi", "recorded", "train_songs", "validation_songs",
                            "case_count", "selected_epoch", "interval_iou", "history",
@@ -128,7 +142,7 @@ def create_app(model_path=ROOT / CHECKPOINT, benchmark_path=ROOT / OUTPUT):
         target = request.form.get("target", "bass")
         method = request.form.get("method", "rhythm")
         clip = request.files.get("audio")
-        if clip is None or target not in TARGETS or method not in {"rhythm", "fusion", "cnn", "onset"}:
+        if clip is None or target not in TARGETS or method not in {"rhythm", "fusion", "cnn", "onset", "separation"}:
             return jsonify(error="Choose a WAV or FLAC file, target instrument, and analysis method."), 400
         try:
             with sf.SoundFile(clip.stream) as audio:

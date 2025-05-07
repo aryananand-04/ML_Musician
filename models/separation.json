@@ -1,0 +1,8 @@
+{
+  "source": "Open-Unmix umxhq bass and drums estimates, onset correlation",
+  "fitted_on": "validation bass clips, original MIDI renders",
+  "threshold": 0.18,
+  "evidence_threshold": 0.08,
+  "validation_f1": 0.8936,
+  "validation_false_alarms": 0
+}

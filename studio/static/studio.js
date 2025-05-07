@@ -286,7 +286,7 @@ function setClip(next) {
   beatsVisible = false;
   truth = null;
   el("clip-title").textContent = next.title;
-  const methodLabel = {rhythm: "Rhythm detector", fusion: "Hybrid detector", cnn: "Timing CNN", onset: "Onset baseline"}[next.prediction.method];
+  const methodLabel = {separation: "Separation detector", rhythm: "Rhythm detector", fusion: "Hybrid detector", cnn: "Timing CNN", onset: "Onset baseline"}[next.prediction.method];
   el("clip-info").textContent = `${cap(next.prediction.target)} against drums · ${next.prediction.duration.toFixed(1)} s · ${methodLabel}`;
   el("compare").hidden = !next.caseID;
   el("truth-box").hidden = !next.caseID;
@@ -304,6 +304,7 @@ function setClip(next) {
   }
   el("target").value = next.prediction.target;
   el("method").value = next.prediction.method;
+  syncMethods();
   wave.setAttribute("aria-valuemax", String(next.prediction.duration));
   renderEvents();
   useSource("mix");
@@ -344,6 +345,7 @@ async function runAnalysis(file) {
   if (!file && !clip) return;
   const request = ++activeRequest;
   const existing = clip;
+  if (file) el("method").value = defaultMethod(el("target").value);
   const target = el("target").value, method = el("method").value;
   notice("Analyzing timing…");
   busy(true);
@@ -455,7 +457,21 @@ const drop = el("dropzone");
   drop.classList.toggle("dragging", type === "dragover");
   if (type === "drop" && event.dataTransfer.files[0]) runAnalysis(event.dataTransfer.files[0]);
 }));
-["target", "method"].forEach((id) => el(id).addEventListener("change", () => runAnalysis()));
+// Bass defaults to separation; guitar defaults to the hybrid detector (see docs/EXPERIMENTS.md).
+function defaultMethod(target) {
+  if (target === "bass" && catalog?.separation) return "separation";
+  if (target === "guitar" && catalog?.model) return "fusion";
+  return "rhythm";
+}
+function syncMethods() {
+  el("method").querySelector('option[value="separation"]').disabled = !catalog?.separation || el("target").value !== "bass";
+}
+el("target").addEventListener("change", () => {
+  syncMethods();
+  el("method").value = defaultMethod(el("target").value);
+  runAnalysis();
+});
+el("method").addEventListener("change", () => runAnalysis());
 el("original").addEventListener("click", () => currentSource !== "control" && useSource("control", true));
 el("edited").addEventListener("click", () => currentSource !== "mix" && useSource("mix", true));
 el("play").addEventListener("click", () => audio.paused ? play() : audio.pause());
@@ -550,6 +566,7 @@ try {
   catalog = await json("/api/status");
   el("method").querySelector('option[value="cnn"]').disabled = !catalog.model;
   el("method").querySelector('option[value="fusion"]').disabled = !catalog.model;
+  syncMethods();
   benchmarkView();
   const initial = catalog.cases[0];
   if (initial) await loadCase(initial);

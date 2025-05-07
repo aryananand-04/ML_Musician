@@ -113,6 +113,16 @@ class AppTests(unittest.TestCase):
         self.assertEqual(response.json["events"], [])
         self.assertEqual(response.json["insufficient"], [[0, 4]])
 
+    def test_separation_is_bass_only(self):
+        data = io.BytesIO()
+        sf.write(data, np.zeros(4 * RATE), RATE, format="WAV")
+        data.seek(0)
+        response = self.client.post("/api/analyze", data={
+            "audio": (data, "silent.wav"), "target": "guitar", "method": "separation",
+        })
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("bass only", response.json["error"])
+
     def test_invalid_audio_and_unknown_media(self):
         self.assertEqual(self.client.post("/api/analyze", data={
             "audio": (io.BytesIO(b"not audio"), "audio.wav"),
